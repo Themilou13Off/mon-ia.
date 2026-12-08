@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Mon IA</title>
+<style>
+:root{--bg:#fbfaf7;--side:#f0eee8;--card:#fff;--fg:#201f1c;--muted:#77736a;--line:#e2dfd6;--acc:#3f5bd9;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1b1a;--side:#151413;--card:#262523;--fg:#ecebe6;--muted:#9b978d;--line:#383633;--acc:#8296ff;--bad:#ff7b6b}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg);height:100dvh;display:flex}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
+aside{width:290px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+h3{margin:10px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.row{display:flex;gap:6px;align-items:center}.row>span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.x{border:0;background:none;color:var(--muted);padding:0 4px}small{color:var(--muted)}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+header{display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}header b{flex:1}
+#chat{flex:1;overflow:auto;padding:20px}.msg{max-width:760px;margin:0 auto 18px}
+.text{white-space:pre-wrap;overflow-wrap:anywhere}.user .text{background:var(--side);border-radius:16px;padding:10px 15px;width:fit-content;margin-left:auto}
+.fb{margin-top:6px;display:flex;gap:6px}.fb button.on{border-color:var(--acc);background:var(--acc);color:#fff}
+.fix{margin-top:8px;display:grid;gap:6px}
+form#send{max-width:792px;width:100%;margin:0 auto;padding:0 16px 16px;display:flex;gap:8px}#input{resize:none;border-radius:14px}
+#dev{width:360px;flex:none;border-left:1px solid var(--line);padding:14px;overflow:auto;display:none}
+#dev.open{display:block}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:var(--side);padding:8px;border-radius:8px}
+dialog{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:14px;width:min(440px,92vw)}dialog form{display:grid;gap:10px}
+#menu{display:none}.empty{text-align:center;color:var(--muted);margin-top:18vh}
+@media(max-width:800px){aside{display:none;position:fixed;inset:0 auto 0 0;z-index:3}aside.open{display:flex}#menu{display:block}#dev.open{position:fixed;inset:55px 0 0 0;width:auto;background:var(--bg)}}
+body{display:block;overflow:hidden}main{height:100dvh}input,select,textarea{font-size:16px}
+aside{display:none;position:fixed;inset:0;width:auto;z-index:3;padding-top:calc(14px + env(safe-area-inset-top))}aside.open{display:flex}aside>*{flex:none}
+#menu{display:block}header{padding-top:calc(10px + env(safe-area-inset-top))}form#send{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#dev{position:fixed;inset:auto 0 0 0;width:auto;height:55dvh;background:var(--bg);border:0;border-top:1px solid var(--line);z-index:2}
+#status{padding:6px 16px;font-size:13px;color:var(--muted)}
+[hidden]{display:none!important}header{gap:6px}header button{padding:6px 8px;font-size:13px;white-space:nowrap}header b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+#stats{position:fixed;inset:0;z-index:4;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 16px 40px}
+.bar{position:relative;display:flex;justify-content:space-between;width:100%;margin:4px 0;overflow:hidden;text-align:left}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--acc);opacity:.22}.bar span{position:relative}
+#info{width:100%;border-collapse:collapse;font-size:14px}#info td{padding:4px 0;border-bottom:1px solid var(--line)}#info td+td{text-align:right;overflow-wrap:anywhere}#curve{width:100%;height:90px}
+</style></head><body>
+<aside id="side">
+ <button id="close" class="primary">Retour au chat</button>
+ <h3>Nom de ton IA</h3><input id="name" maxlength="60">
+ <h3>Modèle</h3>
+ <select id="model">
+  <option value="zero">Parti de zéro (mon modèle)</option>
+  <option value="SmolLM2-360M-Instruct-q4f16_1-MLC">Très léger (français faible)</option>
+  <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Léger (conseillé)</option>
+  <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Meilleur, peut planter</option>
+ </select>
+ <button id="load" class="primary">Charger le modèle (Wi-Fi)</button>
+ <div id="zbox" hidden><label>Mots connus maximum<select id="vmax"><option value="2000">2 000 (rapide)</option><option value="5000">5 000</option><option value="10000">10 000</option><option value="20000">20 000 (très lent)</option></select></label><button id="train" class="primary">Start training</button> <button id="zreset">Repartir de zéro</button><div id="zstats"></div></div>
+ <h3>Consignes</h3><textarea id="instr" rows="3"></textarea>
+ <h3>Ses données</h3><label class="btn">Ajouter un PDF ou un texte<input id="files" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" multiple hidden></label><textarea id="pasted" rows="2" placeholder="Ou colle un texte ici"></textarea><button id="paste">Ajouter ce texte</button><div id="docs"></div>
+ <h3>Entraînement</h3><div id="count"></div><div id="examples"></div>
+ <button id="exp">Exporter les exemples (dataset.jsonl)</button>
+ <button id="mf">Exporter le Modelfile (Ollama)</button>
+</aside>
+<main>
+ <header><button id="menu" aria-label="Réglages">☰</button><b id="title">Mon IA</b><button id="statsbtn">Stats</button><button id="details" hidden>Détails</button><button id="devbtn">Mode dev</button></header>
+ <div id="status">Ouvre ☰ puis charge un modèle.</div>
+ <div id="chat"></div>
+ <form id="send"><textarea id="input" rows="1" placeholder="Message…"></textarea><button class="primary" id="go" disabled>Envoyer</button></form>
+</main>
+<section id="dev"><label>Température <b id="tv">0.7</b><input id="temp" type="range" min="0" max="1.5" step="0.1" value="0.7"></label><pre id="debug">Envoie un message.</pre></section>
+<div id="stats" hidden>
+ <button id="sclose" class="primary">Retour au chat</button>
+ <h3>Fiche du modèle</h3><table id="info"></table>
+ <h3>Courbe d’erreur</h3><svg id="curve" viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label="Évolution de l’erreur"><polyline fill="none" stroke="var(--acc)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+ <h3>Mot ou phrase</h3><input id="phrase" placeholder="Ex : le capitaine">
+ <label>Température <b id="stv">0.7</b><input id="stemp" type="range" min="0" max="2" step="0.1" value="0.7"></label>
+ <h3>Mot suivant (touche un mot pour l’ajouter)</h3><small id="unknown"></small><div id="bars"></div>
+ <button id="sgen">Générer la suite</button><p id="complete"></p>
+ <div id="judge" hidden><button id="sgood">👍 Good</button> <button id="sbad">👎 Pas good</button>
+ <textarea id="sfix" rows="3" aria-label="Meilleure réponse"></textarea><button id="ssave">Enregistrer ma version</button><div id="verdict"></div></div>
+</div>
+<script type="module">
+const $=id=>document.getElementById(id);
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const db=await new Promise((ok,ko)=>{const r=indexedDB.open('mon-ia',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
+const saved=await new Promise(ok=>{const r=db.transaction('s').objectStore('s').get('state');r.onsuccess=()=>ok(r.result)});
+const S=saved||{name:'Mon IA',instr:'',model:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',docs:[],examples:[]};
+function save(){const t=db.transaction('s','readwrite');t.objectStore('s').put(S,'state');t.onabort=()=>alert('Sauvegarde impossible : stockage plein ?');render()}
+let engine=null,history=[],busy=false;
+const system=()=>`Tu t'appelles ${S.name}. ${S.instr||'Réponds en français, clairement et brièvement.'}`;
+const good=()=>S.examples.filter(e=>e.rating==='good'||e.rating==='corrected');
+let training=false;
+function render(){
+ $('title').textContent=S.name;
+ const line=(label,list,item)=>{const r=el('div',null,'row'),b=el('button','✕','x');b.onclick=()=>{const i=list.indexOf(item);if(i>=0)list.splice(i,1);save()};r.append(el('span',label),b);return r};
+ $('docs').replaceChildren(...S.docs.map(d=>line(d.name,S.docs,d)));
+ $('count').textContent=good().length+' exemple(s)';
+ $('examples').replaceChildren(...S.examples.map(e=>line({good:'👍 ',corrected:'✏️ ',bad:'👎 ',todo:'⏳ '}[e.rating]+e.question,S.examples,e)));
+}
+const words=t=>(t.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[]);
+function best(q,list,text,k){const w=new Set(words(q));
+ return list.map(x=>[new Set(words(text(x)).filter(m=>w.has(m))).size,x]).filter(p=>p[0]).sort((a,b)=>b[0]-a[0]).slice(0,k).map(p=>p[1])}
+$('name').value=S.name;$('instr').value=S.instr;$('model').value=S.model;
+for(const k of ['name','instr','model'])$(k).onchange=()=>{S[k]=$(k).value.trim()||(k==='name'?'Mon IA':'');save();if(k==='model')mode()};
+$('load').onclick=async()=>{
+ if(busy)return;
+ if(!navigator.gpu){alert('WebGPU indisponible : mets ton iPhone à jour (iOS 26 ou plus) et ouvre la page dans Safari.');return}
+ busy=true;$('load').disabled=true;$('go').disabled=true;$('side').classList.remove('open');
+ try{
+  $('status').textContent='Préparation…';
+  const lib=await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm');
+  if(engine){await engine.unload();engine=null}
+  engine=await lib.CreateMLCEngine(S.model,{initProgressCallback:p=>$('status').textContent='Chargement '+Math.round(p.progress*100)+' %'});
+  $('status').textContent='Prêt. Le modèle tourne sur ton iPhone.';$('go').disabled=false;
+ }catch(e){$('status').textContent='Erreur : '+e.message}
+ busy=false;$('load').disabled=false;$('go').disabled=!engine||isZero();
+};
+async function readFile(f){
+ if(!/pdf$/i.test(f.name))return f.text();
+ const base='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+ const pdf=await import(base+'pdf.min.mjs');pdf.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs';
+ const doc=await pdf.getDocument({data:await f.arrayBuffer()}).promise;let out='';
+ for(let i=1;i<=doc.numPages;i++){$('count').textContent=`Lecture page ${i}/${doc.numPages}`;
+  out+=(await(await doc.getPage(i)).getTextContent()).items.map(x=>x.str).join(' ')+' '}
+ return out;
+}
+$('files').onchange=async()=>{const files=[...$('files').files];$('files').value='';
+ for(const f of files){try{const w=(await readFile(f)).split(/\s+/).filter(Boolean);if(!w.length)throw Error('aucun texte trouvé');
+  const chunks=[];for(let i=0;i<w.length;i+=100)chunks.push(w.slice(i,i+120).join(' '));S.docs.push({name:f.name,chunks});save()}
+  catch(e){alert(f.name+' : '+e.message);render()}}};
+function feedback(box,question,answer){
+ const bar=el('div',null,'fb'),up=el('button','👍'),down=el('button','👎');let ex=null;
+ const put=(rating,a)=>{S.examples=S.examples.filter(e=>e!==ex&&(rating==='todo'||rating==='bad'||e.question!==question));
+  ex={rating,question,answer:a};S.examples.push(ex);
+  up.classList.toggle('on',rating==='good');down.classList.toggle('on',rating==='bad'||rating==='corrected');save()};
+ up.onclick=()=>{box.querySelector('.fix')?.remove();put('good',answer)};
+ down.onclick=()=>{put('bad',answer);if(box.querySelector('.train')||box.querySelector('.fix'))return;
+  const f=el('div',null,'fix'),t=el('textarea'),ok=el('button','Enregistrer ma réponse','primary');t.rows=3;t.placeholder='La réponse que tu voulais (facultatif)';
+  ok.onclick=()=>{if(!t.value.trim())return;put('corrected',t.value.trim());f.replaceChildren(el('small','Correction enregistrée.'))};f.append(t,ok);box.append(f)};
+ bar.append(up,down);box.append(bar);
+ if(training){
+  put('todo',answer);
+  const f=el('div',null,'fix train'),t=el('textarea'),ok=el('button','Valider cette réponse','primary'),note=el('small','Noté ⏳. Modifie le texte si tu veux une autre réponse, puis valide.');
+  t.rows=4;t.value=answer;
+  ok.onclick=()=>{const v=t.value.trim();if(!v)return;put(v===answer.trim()?'good':'corrected',v);note.textContent='Enregistré pour l’entraînement.'};
+  f.append(note,t,ok);box.append(f);
+ }
+}
+$('send').onsubmit=async ev=>{ev.preventDefault();const q=$('input').value.trim();if(!q||busy||!(isZero()?Z:engine))return;
+ busy=true;$('go').disabled=true;$('input').value='';
+ const u=el('div',null,'msg user'),b=el('div',null,'msg'),t=el('div','…','text');u.append(el('div',q,'text'));b.append(t);$('chat').append(u,b);
+ if(isZero()){
+  const a=generate(q,+$('temp').value);t.textContent=a;$('debug').textContent='Modèle parti de zéro, '+Z.steps+' étapes. Voir Stats pour les %.';
+  feedback(b,q,a);$('chat').scrollTop=$('chat').scrollHeight;busy=false;mode();return}
+ const found=best(q,S.docs.flatMap(d=>d.chunks),x=>x,2);
+ const messages=[{role:'system',content:system()+(found.length?'\nExtraits utiles :\n'+found.join('\n'):'')}];
+ for(const e of best(q,good(),e=>e.question,2))messages.push({role:'user',content:e.question},{role:'assistant',content:e.answer});
+ messages.push(...history.slice(-4),{role:'user',content:q});
+ $('debug').textContent=S.model+'\n'+JSON.stringify(messages,null,2);
+ let a='';
+ try{const stream=await engine.chat.completions.create({messages,temperature:+$('temp').value,max_tokens:400,stream:true});
+  for await(const c of stream){a+=c.choices[0]?.delta?.content||'';t.textContent=a;$('chat').scrollTop=$('chat').scrollHeight}
+  if(!a)throw Error('réponse vide');history.push({role:'user',content:q},{role:'assistant',content:a});feedback(b,q,a);$('chat').scrollTop=$('chat').scrollHeight}
+ catch(e){t.textContent='Erreur : '+e.message}
+ busy=false;mode();
+};
+async function share(name,text){const file=new File([text],name,{type:'text/plain'});
+ if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}return}
+ const a=el('a');a.href=URL.createObjectURL(file);a.download=name;a.click()}
+$('exp').onclick=()=>share('dataset.jsonl',good().map(e=>JSON.stringify({messages:[{role:'system',content:system()},{role:'user',content:e.question},{role:'assistant',content:e.answer}]})).join('\n')+'\n');
+const quote=t=>'"""'+t.replaceAll('"""',"'''")+'"""';
+$('mf').onclick=()=>share('Modelfile.txt','FROM qwen2.5:3b\nSYSTEM '+quote(system())+'\n'+good().slice(-20).map(e=>'MESSAGE user '+quote(e.question)+'\nMESSAGE assistant '+quote(e.answer)+'\n').join(''));
+$('menu').onclick=()=>$('side').classList.add('open');$('close').onclick=()=>$('side').classList.remove('open');
+$('devbtn').onclick=()=>{training=!training;$('devbtn').classList.toggle('primary',training);$('devbtn').textContent=training?'Mode dev activé':'Mode dev';$('details').hidden=!training;if(!training)$('dev').classList.remove('open')};
+$('details').onclick=()=>$('dev').classList.toggle('open');$('temp').oninput=()=>$('tv').textContent=$('temp').value;
+render();
+// ----- Modèle parti de zéro (mot par mot) -----
+const C=6,E=24,H=128,B=24,I=C*E;
+const vmax=()=>S.vmax||10000;
+let Z=null,running=false;
+const isZero=()=>S.model==='zero';
+const tok=t=>t.toLowerCase().replace(/’/g,"'").match(/[\p{L}\p{N}]+'?|[.!?,;:]/gu)||[];
+const join=a=>a.join(' ').replace(/ ([.,])/g,'$1').replace(/' /g,"'");
+function corpus(){
+ const docs=S.docs.map(d=>d.chunks.map((c,i)=>i<d.chunks.length-1?c.split(' ').slice(0,100).join(' '):c).join(' '));
+ const ex=good().map(e=>(e.question+' '+e.answer+' . ').repeat(10));
+ return tok([...docs,...ex].join(' . ')).slice(0,300000);
+}
+const rand=(n,s)=>Float32Array.from({length:n},()=>(Math.random()*2-1)*s);
+function create(words){
+ const n=new Map();for(const w of words)n.set(w,(n.get(w)||0)+1);
+ const vocab=['<?>','.','?',...[...n].sort((a,b)=>b[1]-a[1]).map(p=>p[0]).filter(w=>w!=='.'&&w!=='?')].slice(0,vmax()),V=vocab.length;
+ const P=[rand(V*E,.5),rand(I*H,Math.sqrt(3/I)),new Float32Array(H),rand(H*V,.05),new Float32Array(V)];
+ return{vocab,P,m:P.map(p=>new Float32Array(p.length)),v:P.map(p=>new Float32Array(p.length)),steps:0,loss:null};
+}
+const encode=words=>{const m=new Map(Z.vocab.map((w,i)=>[w,i]));return Int32Array.from(words,w=>m.get(w)??0)};
+const x=new Float32Array(I),h=new Float32Array(H),dh=new Float32Array(H),dx=new Float32Array(I);
+function forward(ctx,temp){
+ const [Em,W1,b1,W2,b2]=Z.P,V=Z.vocab.length,p=new Float32Array(V);
+ for(let c=0;c<C;c++)for(let e=0;e<E;e++)x[c*E+e]=Em[ctx[c]*E+e];
+ for(let j=0;j<H;j++){let s=b1[j];for(let i=0;i<I;i++)s+=W1[j*I+i]*x[i];h[j]=Math.tanh(s)}
+ let max=-Infinity;
+ for(let k=0;k<V;k++){let s=b2[k];for(let j=0;j<H;j++)s+=W2[k*H+j]*h[j];p[k]=s/temp;if(p[k]>max)max=p[k]}
+ let sum=0;for(let k=0;k<V;k++){p[k]=Math.exp(p[k]-max);sum+=p[k]}
+ for(let k=0;k<V;k++)p[k]/=sum;return p;
+}
+let grads=null;
+function step(data){
+ const W2=Z.P[3],W1=Z.P[1],V=Z.vocab.length,G=grads&&grads[4].length===V?(grads.forEach(g=>g.fill(0)),grads):(grads=Z.P.map(p=>new Float32Array(p.length))),[gE,g1,gb1,g2,gb2]=G;let loss=0;
+ for(let n=0;n<B;n++){
+  const at=C+Math.floor(Math.random()*(data.length-C)),ctx=data.subarray(at-C,at),y=data[at],p=forward(ctx,1);
+  loss-=Math.log(p[y]+1e-9);dh.fill(0);dx.fill(0);
+  for(let k=0;k<V;k++){const d=(p[k]-(k===y))/B;gb2[k]+=d;for(let j=0;j<H;j++){g2[k*H+j]+=d*h[j];dh[j]+=d*W2[k*H+j]}}
+  for(let j=0;j<H;j++){const d=dh[j]*(1-h[j]*h[j]);gb1[j]+=d;for(let i=0;i<I;i++){g1[j*I+i]+=d*x[i];dx[i]+=d*W1[j*I+i]}}
+  for(let c=0;c<C;c++)for(let e=0;e<E;e++)gE[ctx[c]*E+e]+=dx[c*E+e];
+ }
+ const t=++Z.steps,lr=.004*Math.sqrt(1-.999**t)/(1-.9**t);
+ Z.P.forEach((p,a)=>{const g=G[a],m=Z.m[a],v=Z.v[a];for(let i=0;i<p.length;i++){m[i]=.9*m[i]+.1*g[i];v[i]=.999*v[i]+.001*g[i]*g[i];p[i]-=lr*m[i]/(Math.sqrt(v[i])+1e-8)}});
+ return loss/B;
+}
+const context=text=>Array.from(encode([...Array(C).fill('.'),...tok(text)])).slice(-C);
+// Probabilités du mot suivant (le mot inconnu est retiré).
+function nextProbs(ctx,temp){const p=forward(ctx,Math.max(temp,.05));const rest=1-p[0]||1;p[0]=0;for(let k=1;k<p.length;k++)p[k]/=rest;return p}
+function generate(prompt,temp){
+ const ctx=context(prompt),out=[];
+ for(let n=0;n<40;n++){const p=nextProbs(ctx,temp);let k=1;
+  if(temp<=0){for(let i=2;i<p.length;i++)if(p[i]>p[k])k=i}else{let r=Math.random();k=0;while(k<p.length-1&&(r-=p[k])>0)k++}
+  const w=Z.vocab[k];out.push(w);ctx.shift();ctx.push(k);if(w==='.'&&out.length>3)break}
+ return join(out);
+}
+const persistZ=()=>db.transaction('s','readwrite').objectStore('s').put(Z,'zero');
+function zinfo(){
+ $('zstats').textContent=Z?`Étapes : ${Z.steps} · erreur : ${Z.loss==null?'?':Z.loss.toFixed(2)} · ${Z.vocab.length} mots connus`:'Pas encore entraînée.';
+ $('train').textContent=running?'Stop':Z?'Continuer le training':'Start training';
+}
+function mode(){
+ $('zbox').hidden=!isZero();$('load').hidden=isZero();
+ $('go').disabled=busy||!(isZero()?Z:engine);
+ $('status').textContent=isZero()?(Z?'Mon modèle parti de zéro : il complète du texte.':'Ouvre ☰, ajoute un texte puis Start training.'):(engine?'Prêt. Le modèle tourne sur ton iPhone.':'Ouvre ☰ puis charge un modèle.');
+ zinfo();
+}
+$('train').onclick=async()=>{
+ if(running){running=false;return}
+ const words=corpus();
+ if(words.length<50){alert('Ajoute un texte plus long (au moins 50 mots).');return}
+ if(Z){const known=new Set(Z.vocab);
+  if(Z.vocab.length<vmax()&&words.some(w=>!known.has(w))&&confirm('Il y a des mots nouveaux. OK : repartir de zéro pour les apprendre. Annuler : continuer sans eux.'))Z=null}
+ if(!Z)Z=create(words);
+ const data=encode(words);running=true;mode();let last=performance.now();
+ const mine=Z;let point=0,stored_at=performance.now();
+ while(running&&Z===mine){
+  const t0=performance.now();let done=0;
+  do{const l=step(data);Z.loss=Z.loss==null?l:Z.loss*.95+l*.05;done++}while(performance.now()-t0<80);
+  const spent=(performance.now()-t0)/1000;speed=done/spent;Z.time=(Z.time||0)+spent;
+  Z.hist=Z.hist||[];if(!Z.hist.length||performance.now()-point>1000){point=performance.now();Z.hist.push(Z.loss);if(Z.hist.length>300)Z.hist=Z.hist.filter((_,i)=>i%2===0)}
+  zinfo();
+  if(performance.now()-last>3000){last=performance.now();showStats()}
+  if(performance.now()-stored_at>20000){stored_at=performance.now();persistZ()}
+  await new Promise(r=>setTimeout(r,10));
+ }
+ running=false;if(Z){persistZ();showStats()}mode();
+};
+$('vmax').value=vmax();
+$('vmax').onchange=()=>{S.vmax=+$('vmax').value;save();if(Z)alert('Touche « Repartir de zéro » puis Start training pour utiliser ce réglage.')};
+let armed=0;
+$('zreset').onclick=()=>{
+ const btn=$('zreset');
+ if(!armed){btn.textContent='Touche encore pour effacer';armed=setTimeout(()=>{armed=0;btn.textContent='Repartir de zéro'},4000);return}
+ clearTimeout(armed);armed=0;btn.textContent='Repartir de zéro';
+ running=false;Z=null;grads=null;db.transaction('s','readwrite').objectStore('s').delete('zero');
+ mode();showStats();$('zstats').textContent='Effacé. Touche Start training pour recommencer.';
+};
+$('paste').onclick=()=>{const w=$('pasted').value.split(/\s+/).filter(Boolean);if(!w.length)return;
+ const chunks=[];for(let i=0;i<w.length;i+=100)chunks.push(w.slice(i,i+120).join(' '));
+ S.docs.push({name:'Texte : '+w.slice(0,4).join(' '),chunks});$('pasted').value='';save()};
+// ----- Écran Stats -----
+let speed=0;
+const nf=n=>Math.round(n).toLocaleString('fr-FR');
+function showInfo(){
+ const words=corpus(),V=Z?Z.vocab.length:0;
+ let rows=[['Nom',S.name],['Type','Réseau de neurones simple (MLP), pas un Transformer']];
+ if(Z){
+  const n=Z.P.map(p=>p.length),total=n.reduce((a,b)=>a+b,0),known=new Set(Z.vocab);
+  rows.push(['Paramètres (total)',nf(total)],['· Embeddings des mots',nf(n[0])],['· Couche cachée',nf(n[1]+n[2])],['· Couche de sortie',nf(n[3]+n[4])],
+   ['Taille des poids',(total*4/1048576).toFixed(2)+' Mo'],['Avec la mémoire d’entraînement',(total*12/1048576).toFixed(2)+' Mo'],['Précision','32 bits (float)'],
+   ['Vocabulaire',nf(V)+' / '+nf(vmax())],['Contexte',C+' mots ou signes'],['Taille d’embedding',E],['Neurones cachés',H],['Activation','tanh'],
+   ['Taille de lot (batch)',B],['Optimiseur','Adam'],['Taux d’apprentissage','0,004'],['Étapes',nf(Z.steps)],['Exemples vus',nf(Z.steps*B)],
+   ['Passages sur le texte (environ)',words.length?(Z.steps*B/words.length).toFixed(1):'0'],
+   ['Erreur (loss)',Z.loss==null?'?':Z.loss.toFixed(3)],['Perplexité',Z.loss==null?'?':Math.exp(Z.loss).toFixed(2)],
+   ['Temps d’entraînement',nf(Z.time||0)+' s'],['Vitesse',running?speed.toFixed(0)+' étapes/s':'à l’arrêt'],
+   ['Mots du texte connus',words.length?(100*words.filter(w=>known.has(w)).length/words.length).toFixed(1)+' %':'-']);
+ }else rows.push(['Modèle de zéro','pas encore entraîné']);
+ rows.push(['Documents',S.docs.length],['Mots et signes d’entraînement',nf(words.length)],['Mots différents',nf(new Set(words).size)],
+  ['Exemples validés',good().length],['Modèle choisi dans le chat',isZero()?'Parti de zéro':S.model.split('-Instruct')[0]]);
+ $('info').replaceChildren(...rows.map(r=>{const tr=el('tr');tr.append(el('td',r[0]),el('td',String(r[1])));return tr}));
+ const hist=Z?.hist||[],max=Math.max(...hist,.1);
+ $('curve').firstElementChild.setAttribute('points',hist.map((v,i)=>`${i*300/Math.max(hist.length-1,1)},${78-v/max*74}`).join(' '));
+}
+function showStats(full=true){
+ if($('stats').hidden)return;
+ if(full)showInfo();
+ const t=+$('stemp').value;$('stv').textContent=t;
+ if(!Z){$('bars').replaceChildren(el('p','Entraîne d’abord ton modèle parti de zéro.'));return}
+ const p=nextProbs(context($('phrase').value),t);
+ const top=[...p.keys()].slice(1).sort((a,b)=>p[b]-p[a]).slice(0,10);
+ const unknown=tok($('phrase').value).filter(w=>!Z.vocab.includes(w));
+ $('unknown').textContent=unknown.length?'Mots inconnus du modèle : '+unknown.join(', '):'';
+ $('bars').replaceChildren(...top.map(k=>{const b=el('button',null,'bar'),f=el('i');f.style.width=(p[k]*100)+'%';
+  b.append(f,el('span',Z.vocab[k]),el('span',(p[k]*100).toFixed(1)+' %'));
+  b.onclick=()=>{$('phrase').value=($('phrase').value+' '+Z.vocab[k]).trim();$('verdict').textContent='';showStats()};return b}));
+}
+$('statsbtn').onclick=()=>{$('stats').hidden=false;showStats()};
+$('sclose').onclick=()=>{$('stats').hidden=true};
+$('phrase').oninput=()=>{$('verdict').textContent='';$('complete').textContent='';showStats(false)};
+$('stemp').oninput=()=>showStats(false);
+let last=null;
+$('sgen').onclick=()=>{const q=$('phrase').value.trim();if(!Z||!q)return;last={q,a:generate(q,+$('stemp').value),ex:null};
+ $('complete').textContent=last.a;$('verdict').textContent='';$('judge').hidden=false;$('sfix').value=last.a};
+function judge(rating){if(!last)return;const a=rating==='corrected'?$('sfix').value.trim():last.a;if(!a)return;
+ S.examples=S.examples.filter(e=>e!==last.ex&&(rating==='bad'||e.question!==last.q));last.ex={rating,question:last.q,answer:a};S.examples.push(last.ex);save();
+ $('verdict').textContent=rating==='bad'?'Notée pas good : exclue de l’entraînement.':'Enregistrée. Relance le training pour qu’elle l’apprenne.'}
+$('sgood').onclick=()=>judge('good');$('sbad').onclick=()=>judge('bad');$('ssave').onclick=()=>judge('corrected');
+const stored=await new Promise(ok=>{const r=db.transaction('s').objectStore('s').get('zero');r.onsuccess=()=>ok(r.result)});
+Z=stored||null;
+$('model').value=S.model;mode();
+</script></body></html>
