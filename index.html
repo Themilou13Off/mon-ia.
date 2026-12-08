@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Mon IA</title>
+<style>
+:root{--bg:#fbfaf7;--side:#f0eee8;--card:#fff;--fg:#201f1c;--muted:#77736a;--line:#e2dfd6;--acc:#3f5bd9;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1b1a;--side:#151413;--card:#262523;--fg:#ecebe6;--muted:#9b978d;--line:#383633;--acc:#8296ff;--bad:#ff7b6b}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg);height:100dvh;display:flex}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
+aside{width:290px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+h3{margin:10px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.row{display:flex;gap:6px;align-items:center}.row>span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.x{border:0;background:none;color:var(--muted);padding:0 4px}small{color:var(--muted)}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+header{display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}header b{flex:1}
+#chat{flex:1;overflow:auto;padding:20px}.msg{max-width:760px;margin:0 auto 18px}
+.text{white-space:pre-wrap;overflow-wrap:anywhere}.user .text{background:var(--side);border-radius:16px;padding:10px 15px;width:fit-content;margin-left:auto}
+.fb{margin-top:6px;display:flex;gap:6px}.fb button.on{border-color:var(--acc);background:var(--acc);color:#fff}
+.fix{margin-top:8px;display:grid;gap:6px}
+form#send{max-width:792px;width:100%;margin:0 auto;padding:0 16px 16px;display:flex;gap:8px}#input{resize:none;border-radius:14px}
+#dev{width:360px;flex:none;border-left:1px solid var(--line);padding:14px;overflow:auto;display:none}
+#dev.open{display:block}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:var(--side);padding:8px;border-radius:8px}
+dialog{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:14px;width:min(440px,92vw)}dialog form{display:grid;gap:10px}
+#menu{display:none}.empty{text-align:center;color:var(--muted);margin-top:18vh}
+@media(max-width:800px){aside{display:none;position:fixed;inset:0 auto 0 0;z-index:3}aside.open{display:flex}#menu{display:block}#dev.open{position:fixed;inset:55px 0 0 0;width:auto;background:var(--bg)}}
+body{display:block;overflow:hidden}main{height:100dvh}input,select,textarea{font-size:16px}
+aside{display:none;position:fixed;inset:0;width:auto;z-index:3;padding-top:calc(14px + env(safe-area-inset-top))}aside.open{display:flex}aside>*{flex:none}
+#menu{display:block}header{padding-top:calc(10px + env(safe-area-inset-top))}form#send{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#dev{position:fixed;inset:auto 0 0 0;width:auto;height:55dvh;background:var(--bg);border:0;border-top:1px solid var(--line);z-index:2}
+#status{padding:6px 16px;font-size:13px;color:var(--muted)}
+[hidden]{display:none!important}header{gap:6px}header button{padding:6px 8px;font-size:13px;white-space:nowrap}header b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+#stats{position:fixed;inset:0;z-index:4;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 16px 40px}
+.bar{position:relative;display:flex;justify-content:space-between;width:100%;margin:4px 0;overflow:hidden;text-align:left}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--acc);opacity:.22}.bar span{position:relative}
+#info{width:100%;border-collapse:collapse;font-size:14px}#info td{padding:4px 0;border-bottom:1px solid var(--line)}#info td+td{text-align:right;overflow-wrap:anywhere}#curve{width:100%;height:90px}
+</style></head><body>
+<aside id="side">
+ <button id="close" class="primary">Retour au chat</button>
+ <h3>Nom de ton IA</h3><input id="name" maxlength="60">
+ <h3>Modèle</h3>
+ <select id="model">
+  <option value="tf">Mini-Transformer (de zéro)</option>
+  <option value="zero">Ancien MLP (de zéro)</option>
+  <option value="SmolLM2-360M-Instruct-q4f16_1-MLC">Très léger (français faible)</option>
+  <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Léger (conseillé)</option>
+  <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Meilleur, peut planter</option>
+ </select>
+ <button id="load" class="primary">Charger le modèle (Wi-Fi)</button>
+ <div id="zbox" hidden><label id="tfv-l">Vocabulaire (tokens)<select id="tfv"><option value="2000">2 000 (conseillé)</option><option value="5000">5 000</option><option value="10000">10 000 (très lent)</option></select></label><label id="vmax-l">Mots connus maximum<select id="vmax"><option value="2000">2 000 (rapide)</option><option value="5000">5 000</option><option value="10000">10 000</option><option value="20000">20 000 (très lent)</option></select></label><button id="train" class="primary">Start training</button> <button id="zreset">Repartir de zéro</button><div id="zstats"></div></div>
+ <h3>Consignes</h3><textarea id="instr" rows="3"></textarea>
+ <h3>Ses données</h3><label class="btn">Ajouter un PDF ou un texte<input id="files" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" multiple hidden></label><textarea id="pasted" rows="2" placeholder="Ou colle un texte ici"></textarea><button id="paste">Ajouter ce texte</button><div id="docs"></div>
+ <h3>Entraînement</h3><div id="count"></div><div id="examples"></div>
+ <button id="exp">Exporter les exemples (dataset.jsonl)</button>
+ <button id="mf">Exporter le Modelfile (Ollama)</button>
+ <h3>Mon IA complète</h3><button id="save-ai">Exporter mon IA</button><label class="btn">Importer mon IA<input id="load-ai" type="file" accept=".json,application/json" hidden></label><button id="confirm-ai" class="primary" hidden></button>
+</aside>
+<main>
+ <header><button id="menu" aria-label="Réglages">☰</button><b id="title">Mon IA</b><button id="statsbtn">Stats</button><button id="details" hidden>Détails</button><button id="devbtn">Mode dev</button></header>
+ <div id="status">Ouvre ☰ puis charge un modèle.</div>
+ <div id="chat"></div>
+ <form id="send"><textarea id="input" rows="1" placeholder="Message…"></textarea><button class="primary" id="go" disabled>Envoyer</button></form>
+</main>
+<section id="dev"><label>Température <b id="tv">0.7</b><input id="temp" type="range" min="0" max="1.5" step="0.1" value="0.7"></label><pre id="debug">Envoie un message.</pre></section>
+<div id="stats" hidden>
+ <button id="sclose" class="primary">Retour au chat</button>
+ <h3>Fiche du modèle</h3><table id="info"></table>
+ <h3>Courbe d’erreur</h3><svg id="curve" viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label="Évolution de l’erreur"><polyline fill="none" stroke="var(--acc)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+ <h3>Mot ou phrase</h3><input id="phrase" placeholder="Ex : le capitaine">
+ <label>Température <b id="stv">0.7</b><input id="stemp" type="range" min="0" max="2" step="0.1" value="0.7"></label>
+ <small id="tokens" style="overflow-wrap:anywhere"></small><h3>Token suivant (touche pour l’ajouter)</h3><small id="unknown"></small><div id="bars"></div>
+ <button id="sgen">Générer la suite</button><p id="complete"></p>
+ <div id="judge" hidden><button id="sgood">👍 Good</button> <button id="sbad">👎 Pas good</button>
+ <textarea id="sfix" rows="3" aria-label="Meilleure réponse"></textarea><button id="ssave">Enregistrer ma version</button><div id="verdict"></div></div>
+</div>
+<script type="module">
+const $=id=>document.getElementById(id);
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const db=await new Promise((ok,ko)=>{const r=indexedDB.open('mon-ia',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
+const saved=await new Promise(ok=>{const r=db.transaction('s').objectStore('s').get('state');r.onsuccess=()=>ok(r.result)});
+const S=saved||{name:'Mon IA',instr:'',model:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',docs:[],examples:[]};
+function save(){const t=db.transaction('s','readwrite');t.objectStore('s').put(S,'state');t.onabort=()=>alert('Sauvegarde impossible : stockage plein ?');render()}
+let engine=null,history=[],busy=false;
+const system=()=>`Tu t'appelles ${S.name}. ${S.instr||'Réponds en français, clairement et brièvement.'}`;
+const good=()=>S.examples.filter(e=>e.rating==='good'||e.rating==='corrected');
+let training=false;
+function render(){
+ $('title').textContent=S.name;
+ const line=(label,list,item)=>{const r=el('div',null,'row'),b=el('button','✕','x');b.onclick=()=>{const i=list.indexOf(item);if(i>=0)list.splice(i,1);save()};r.append(el('span',label),b);return r};
+ $('docs').replaceChildren(...S.docs.map(d=>line(d.name,S.docs,d)));
+ $('count').textContent=good().length+' exemple(s)';
+ $('examples').replaceChildren(...S.examples.map(e=>line({good:'👍 ',corrected:'✏️ ',bad:'👎 ',todo:'⏳ '}[e.rating]+e.question,S.examples,e)));
+}
+const words=t=>(t.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[]);
+function best(q,list,text,k){const w=new Set(words(q));
+ return list.map(x=>[new Set(words(text(x)).filter(m=>w.has(m))).size,x]).filter(p=>p[0]).sort((a,b)=>b[0]-a[0]).slice(0,k).map(p=>p[1])}
+$('name').value=S.name;$('instr').value=S.instr;$('model').value=S.model;
+for(const k of ['name','instr','model'])$(k).onchange=()=>{S[k]=$(k).value.trim()||(k==='name'?'Mon IA':'');save();if(k==='model'){running=false;mode();showStats()}};
+$('load').onclick=async()=>{
+ if(busy)return;
+ if(!navigator.gpu){alert('WebGPU indisponible : mets ton iPhone à jour (iOS 26 ou plus) et ouvre la page dans Safari.');return}
+ busy=true;$('load').disabled=true;$('go').disabled=true;$('side').classList.remove('open');
+ try{
+  $('status').textContent='Préparation…';
+  const lib=await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm');
+  if(engine){await engine.unload();engine=null}
+  engine=await lib.CreateMLCEngine(S.model,{initProgressCallback:p=>$('status').textContent='Chargement '+Math.round(p.progress*100)+' %'});
+  $('status').textContent='Prêt. Le modèle tourne sur ton iPhone.';$('go').disabled=false;
+ }catch(e){$('status').textContent='Erreur : '+e.message}
+ busy=false;$('load').disabled=false;$('go').disabled=!ready();
+};
+async function readFile(f){
+ if(!/pdf$/i.test(f.name))return f.text();
+ const base='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+ const pdf=await import(base+'pdf.min.mjs');pdf.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs';
+ const doc=await pdf.getDocument({data:await f.arrayBuffer()}).promise;let out='';
+ for(let i=1;i<=doc.numPages;i++){$('count').textContent=`Lecture page ${i}/${doc.numPages}`;
+  out+=(await(await doc.getPage(i)).getTextContent()).items.map(x=>x.str).join(' ')+' '}
+ return out;
+}
+$('files').onchange=async()=>{const files=[...$('files').files];$('files').value='';
+ for(const f of files){try{const w=(await readFile(f)).split(/\s+/).filter(Boolean);if(!w.length)throw Error('aucun texte trouvé');
+  const chunks=[];for(let i=0;i<w.length;i+=100)chunks.push(w.slice(i,i+120).join(' '));S.docs.push({name:f.name,chunks});save()}
+  catch(e){alert(f.name+' : '+e.message);render()}}};
+function feedback(box,question,answer){
+ const bar=el('div',null,'fb'),up=el('button','👍'),down=el('button','👎');let ex=null;
+ const put=(rating,a)=>{S.examples=S.examples.filter(e=>e!==ex&&(rating==='todo'||rating==='bad'||e.question!==question));
+  ex={rating,question,answer:a};S.examples.push(ex);
+  up.classList.toggle('on',rating==='good');down.classList.toggle('on',rating==='bad'||rating==='corrected');save()};
+ up.onclick=()=>{box.querySelector('.fix')?.remove();put('good',answer)};
+ down.onclick=()=>{put('bad',answer);if(box.querySelector('.train')||box.querySelector('.fix'))return;
+  const f=el('div',null,'fix'),t=el('textarea'),ok=el('button','Enregistrer ma réponse','primary');t.rows=3;t.placeholder='La réponse que tu voulais (facultatif)';
+  ok.onclick=()=>{if(!t.value.trim())return;put('corrected',t.value.trim());f.replaceChildren(el('small','Correction enregistrée.'))};f.append(t,ok);box.append(f)};
+ bar.append(up,down);box.append(bar);
+ if(training){
+  put('todo',answer);
+  const f=el('div',null,'fix train'),t=el('textarea'),ok=el('button','Valider cette réponse','primary'),note=el('small','Noté ⏳. Modifie le texte si tu veux une autre réponse, puis valide.');
+  t.rows=4;t.value=answer;
+  ok.onclick=()=>{const v=t.value.trim();if(!v)return;put(v===answer.trim()?'good':'corrected',v);note.textContent='Enregistré pour l’entraînement.'};
+  f.append(note,t,ok);box.append(f);
+ }
+}
+$('send').onsubmit=async ev=>{ev.preventDefault();const q=$('input').value.trim();if(!q||busy||!ready())return;
+ busy=true;$('go').disabled=true;$('input').value='';
+ const u=el('div',null,'msg user'),b=el('div',null,'msg'),t=el('div','…','text');u.append(el('div',q,'text'));b.append(t);$('chat').append(u,b);
+ if(own()){
+  const a=gen(q,+$('temp').value);t.textContent=a;$('debug').textContent=(isTF()?'Transformer, '+TF.steps:'MLP, '+Z.steps)+' étapes. Voir Stats pour les %.';
+  feedback(b,q,a);$('chat').scrollTop=$('chat').scrollHeight;busy=false;mode();return}
+ const found=best(q,S.docs.flatMap(d=>d.chunks),x=>x,2);
+ const messages=[{role:'system',content:system()+(found.length?'\nExtraits utiles :\n'+found.join('\n'):'')}];
+ for(const e of best(q,good(),e=>e.question,2))messages.push({role:'user',content:e.question},{role:'assistant',content:e.answer});
+ messages.push(...history.slice(-4),{role:'user',content:q});
+ $('debug').textContent=S.model+'\n'+JSON.stringify(messages,null,2);
+ let a='';
+ try{const stream=await engine.chat.completions.create({messages,temperature:+$('temp').value,max_tokens:400,stream:true});
+  for await(const c of stream){a+=c.choices[0]?.delta?.content||'';t.textContent=a;$('chat').scrollTop=$('chat').scrollHeight}
+  if(!a)throw Error('réponse vide');history.push({role:'user',content:q},{role:'assistant',content:a});feedback(b,q,a);$('chat').scrollTop=$('chat').scrollHeight}
+ catch(e){t.textContent='Erreur : '+e.message}
+ busy=false;mode();
+};
+async function share(name,text){const file=new File([text],name,{type:'text/plain'});
+ if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}return}
+ const a=el('a');a.href=URL.createObjectURL(file);a.download=name;a.click()}
+$('exp').onclick=()=>share('dataset.jsonl',good().map(e=>JSON.stringify({messages:[{role:'system',content:system()},{role:'user',content:e.question},{role:'assistant',content:e.answer}]})).join('\n')+'\n');
+const quote=t=>'"""'+t.replaceAll('"""',"'''")+'"""';
+$('mf').onclick=()=>share('Modelfile.txt','FROM qwen2.5:3b\nSYSTEM '+quote(system())+'\n'+good().slice(-20).map(e=>'MESSAGE user '+quote(e.question)+'\nMESSAGE assistant '+quote(e.answer)+'\n').join(''));
+$('menu').onclick=()=>$('side').classList.add('open');$('close').onclick=()=>$('side').classList.remove('open');
+$('devbtn').onclick=()=>{training=!training;$('devbtn').classList.toggle('primary',training);$('devbtn').textContent=training?'Mode dev activé':'Mode dev';$('details').hidden=!training;if(!training)$('dev').classList.remove('open')};
+$('details').onclick=()=>$('dev').classList.toggle('open');$('temp').oninput=()=>$('tv').textContent=$('temp').value;
+render();
+// ----- Modèle parti de zéro (mot par mot) -----
+const C=6,E=24,H=128,B=24,I=C*E;
+const vmax=()=>S.vmax||10000;
+let Z=null,running=false;
+const isZero=()=>S.model==='zero';
+const tok=t=>t.toLowerCase().replace(/’/g,"'").match(/[\p{L}\p{N}]+'?|[.!?,;:]/gu)||[];
+const join=a=>a.join(' ').replace(/ ([.,])/g,'$1').replace(/' /g,"'");
+function corpus(){
+ const docs=S.docs.map(d=>d.chunks.map((c,i)=>i<d.chunks.length-1?c.split(' ').slice(0,100).join(' '):c).join(' '));
+ const ex=good().map(e=>(e.question+' '+e.answer+' . ').repeat(10));
+ return tok([...docs,...ex].join(' . ')).slice(0,300000);
+}
+const rand=(n,s)=>Float32Array.from({length:n},()=>(Math.random()*2-1)*s);
+function create(words){
+ const n=new Map();for(const w of words)n.set(w,(n.get(w)||0)+1);
+ const vocab=['<?>','.','?',...[...n].sort((a,b)=>b[1]-a[1]).map(p=>p[0]).filter(w=>w!=='.'&&w!=='?')].slice(0,vmax()),V=vocab.length;
+ const P=[rand(V*E,.5),rand(I*H,Math.sqrt(3/I)),new Float32Array(H),rand(H*V,.05),new Float32Array(V)];
+ return{vocab,P,m:P.map(p=>new Float32Array(p.length)),v:P.map(p=>new Float32Array(p.length)),steps:0,loss:null};
+}
+const encode=words=>{const m=new Map(Z.vocab.map((w,i)=>[w,i]));return Int32Array.from(words,w=>m.get(w)??0)};
+const x=new Float32Array(I),h=new Float32Array(H),dh=new Float32Array(H),dx=new Float32Array(I);
+function forward(ctx,temp){
+ const [Em,W1,b1,W2,b2]=Z.P,V=Z.vocab.length,p=new Float32Array(V);
+ for(let c=0;c<C;c++)for(let e=0;e<E;e++)x[c*E+e]=Em[ctx[c]*E+e];
+ for(let j=0;j<H;j++){let s=b1[j];for(let i=0;i<I;i++)s+=W1[j*I+i]*x[i];h[j]=Math.tanh(s)}
+ let max=-Infinity;
+ for(let k=0;k<V;k++){let s=b2[k];for(let j=0;j<H;j++)s+=W2[k*H+j]*h[j];p[k]=s/temp;if(p[k]>max)max=p[k]}
+ let sum=0;for(let k=0;k<V;k++){p[k]=Math.exp(p[k]-max);sum+=p[k]}
+ for(let k=0;k<V;k++)p[k]/=sum;return p;
+}
+let grads=null;
+function step(data){
+ const W2=Z.P[3],W1=Z.P[1],V=Z.vocab.length,G=grads&&grads[4].length===V?(grads.forEach(g=>g.fill(0)),grads):(grads=Z.P.map(p=>new Float32Array(p.length))),[gE,g1,gb1,g2,gb2]=G;let loss=0;
+ for(let n=0;n<B;n++){
+  const at=C+Math.floor(Math.random()*(data.length-C)),ctx=data.subarray(at-C,at),y=data[at],p=forward(ctx,1);
+  loss-=Math.log(p[y]+1e-9);dh.fill(0);dx.fill(0);
+  for(let k=0;k<V;k++){const d=(p[k]-(k===y))/B;gb2[k]+=d;for(let j=0;j<H;j++){g2[k*H+j]+=d*h[j];dh[j]+=d*W2[k*H+j]}}
+  for(let j=0;j<H;j++){const d=dh[j]*(1-h[j]*h[j]);gb1[j]+=d;for(let i=0;i<I;i++){g1[j*I+i]+=d*x[i];dx[i]+=d*W1[j*I+i]}}
+  for(let c=0;c<C;c++)for(let e=0;e<E;e++)gE[ctx[c]*E+e]+=dx[c*E+e];
+ }
+ const t=++Z.steps,lr=.004*Math.sqrt(1-.999**t)/(1-.9**t);
+ Z.P.forEach((p,a)=>{const g=G[a],m=Z.m[a],v=Z.v[a];for(let i=0;i<p.length;i++){m[i]=.9*m[i]+.1*g[i];v[i]=.999*v[i]+.001*g[i]*g[i];p[i]-=lr*m[i]/(Math.sqrt(v[i])+1e-8)}});
+ return loss/B;
+}
+const context=text=>Array.from(encode([...Array(C).fill('.'),...tok(text)])).slice(-C);
+// Probabilités du mot suivant (le mot inconnu est retiré).
+function nextProbs(ctx,temp){const p=forward(ctx,Math.max(temp,.05));const rest=1-p[0]||1;p[0]=0;for(let k=1;k<p.length;k++)p[k]/=rest;return p}
+function generate(prompt,temp){
+ const ctx=context(prompt),out=[];
+ for(let n=0;n<40;n++){const p=nextProbs(ctx,temp);let k=1;
+  if(temp<=0){for(let i=2;i<p.length;i++)if(p[i]>p[k])k=i}else{let r=Math.random();k=0;while(k<p.length-1&&(r-=p[k])>0)k++}
+  const w=Z.vocab[k];out.push(w);ctx.shift();ctx.push(k);if(w==='.'&&out.length>3)break}
+ return join(out);
+}
+const persistZ=()=>db.transaction('s','readwrite').objectStore('s').put(Z,'zero');
+function zinfo(){
+ const M=isTF()?TF:Z;
+ $('zstats').textContent=M?`Étapes : ${M.steps} · erreur : ${M.loss==null?'?':M.loss.toFixed(2)} · ${isTF()?TK.size+' tokens':Z.vocab.length+' mots connus'}`:'Pas encore entraînée.';
+ $('train').textContent=running?'Stop':M?'Continuer le training':'Start training';
+}
+function mode(){
+ $('zbox').hidden=!own();$('load').hidden=own();$('tfv-l').hidden=!isTF();$('vmax-l').hidden=!isZero();
+ $('go').disabled=busy||!ready();
+ $('status').textContent=own()?(ready()?'Mon modèle parti de zéro : il complète du texte.':'Ouvre ☰, ajoute un texte puis Start training.'):(engine?'Prêt. Le modèle tourne sur ton iPhone.':'Ouvre ☰ puis charge un modèle.');
+ zinfo();
+}
+$('train').onclick=async()=>{
+ if(isTF())return trainTF();
+ if(running){running=false;return}
+ const words=corpus();
+ if(words.length<50){alert('Ajoute un texte plus long (au moins 50 mots).');return}
+ if(Z){const known=new Set(Z.vocab);
+  if(Z.vocab.length<vmax()&&words.some(w=>!known.has(w))&&confirm('Il y a des mots nouveaux. OK : repartir de zéro pour les apprendre. Annuler : continuer sans eux.'))Z=null}
+ if(!Z)Z=create(words);
+ const data=encode(words);running=true;mode();let last=performance.now();
+ const mine=Z;let point=0,stored_at=performance.now();
+ while(running&&Z===mine){
+  const t0=performance.now();let done=0;
+  do{const l=step(data);Z.loss=Z.loss==null?l:Z.loss*.95+l*.05;done++}while(performance.now()-t0<80);
+  const spent=(performance.now()-t0)/1000;speed=done/spent;Z.time=(Z.time||0)+spent;
+  Z.hist=Z.hist||[];if(!Z.hist.length||performance.now()-point>1000){point=performance.now();Z.hist.push(Z.loss);if(Z.hist.length>300)Z.hist=Z.hist.filter((_,i)=>i%2===0)}
+  zinfo();
+  if(performance.now()-last>3000){last=performance.now();showStats()}
+  if(performance.now()-stored_at>20000){stored_at=performance.now();persistZ()}
+  await new Promise(r=>setTimeout(r,10));
+ }
+ running=false;if(Z){persistZ();showStats()}mode();
+};
+$('vmax').value=vmax();
+$('vmax').onchange=()=>{S.vmax=+$('vmax').value;save();if(Z)alert('Touche « Repartir de zéro » puis Start training pour utiliser ce réglage.')};
+let armed=0;
+$('zreset').onclick=()=>{
+ const btn=$('zreset');
+ if(!armed){btn.textContent='Touche encore pour effacer';armed=setTimeout(()=>{armed=0;btn.textContent='Repartir de zéro'},4000);return}
+ clearTimeout(armed);armed=0;btn.textContent='Repartir de zéro';
+ running=false;if(isTF()){TF=null;TK=null}else{Z=null;grads=null}db.transaction('s','readwrite').objectStore('s').delete(isTF()?'tf':'zero');
+ mode();showStats();$('zstats').textContent='Effacé. Touche Start training pour recommencer.';
+};
+$('paste').onclick=()=>{const w=$('pasted').value.split(/\s+/).filter(Boolean);if(!w.length)return;
+ const chunks=[];for(let i=0;i<w.length;i+=100)chunks.push(w.slice(i,i+120).join(' '));
+ S.docs.push({name:'Texte : '+w.slice(0,4).join(' '),chunks});$('pasted').value='';save()};
+// ----- Écran Stats -----
+let speed=0;
+const nf=n=>Math.round(n).toLocaleString('fr-FR');
+function showInfo(){
+ const words=corpus(),V=Z?Z.vocab.length:0;
+ const tfm=isTF();let rows=[['Nom',S.name],['Type','Réseau de neurones simple (MLP), pas un Transformer']];
+ if(Z){
+  const n=Z.P.map(p=>p.length),total=n.reduce((a,b)=>a+b,0),known=new Set(Z.vocab);
+  rows.push(['Paramètres (total)',nf(total)],['· Embeddings des mots',nf(n[0])],['· Couche cachée',nf(n[1]+n[2])],['· Couche de sortie',nf(n[3]+n[4])],
+   ['Taille des poids',(total*4/1048576).toFixed(2)+' Mo'],['Avec la mémoire d’entraînement',(total*12/1048576).toFixed(2)+' Mo'],['Précision','32 bits (float)'],
+   ['Vocabulaire',nf(V)+' / '+nf(vmax())],['Contexte',C+' mots ou signes'],['Taille d’embedding',E],['Neurones cachés',H],['Activation','tanh'],
+   ['Taille de lot (batch)',B],['Optimiseur','Adam'],['Taux d’apprentissage','0,004'],['Étapes',nf(Z.steps)],['Exemples vus',nf(Z.steps*B)],
+   ['Passages sur le texte (environ)',words.length?(Z.steps*B/words.length).toFixed(1):'0'],
+   ['Erreur (loss)',Z.loss==null?'?':Z.loss.toFixed(3)],['Perplexité',Z.loss==null?'?':Math.exp(Z.loss).toFixed(2)],
+   ['Temps d’entraînement',nf(Z.time||0)+' s'],['Vitesse',running?speed.toFixed(0)+' étapes/s':'à l’arrêt'],
+   ['Mots du texte connus',words.length?(100*words.filter(w=>known.has(w)).length/words.length).toFixed(1)+' %':'-']);
+ }else rows.push(['Modèle de zéro','pas encore entraîné']);
+ rows.push(['Documents',S.docs.length],['Mots et signes d’entraînement',nf(words.length)],['Mots différents',nf(new Set(words).size)],
+  ['Exemples validés',good().length],['Modèle choisi dans le chat',isZero()?'Ancien MLP':S.model.split('-Instruct')[0]]);
+ if(tfm)rows=tfInfo();
+ $('info').replaceChildren(...rows.map(r=>{const tr=el('tr');tr.append(el('td',r[0]),el('td',String(r[1])));return tr}));
+ const hist=(tfm?TF?.hist:Z?.hist)||[],max=Math.max(...hist,.1);
+ $('curve').firstElementChild.setAttribute('points',hist.map((v,i)=>`${i*300/Math.max(hist.length-1,1)},${78-v/max*74}`).join(' '));
+}
+function showStats(full=true){
+ if($('stats').hidden)return;
+ if(full)showInfo();
+ const t=+$('stemp').value;$('stv').textContent=t;
+ showTokens();
+ if(!(isTF()?TF:Z)){$('bars').replaceChildren(el('p','Choisis un modèle « de zéro » dans ☰ et entraîne-le.'));return}
+ if(isTF()){$('unknown').textContent='␠ = espace';
+  const p=tfProbs([EOS,...TK.encode($('phrase').value)],t),top=[...p.keys()].sort((a,b)=>p[b]-p[a]).slice(0,10);
+  $('bars').replaceChildren(...top.map(k=>{const b=el('button',null,'bar'),f=el('i');f.style.width=(p[k]*100)+'%';
+   b.append(f,el('span',k===EOS?'<fin>':visible(TK.decode([k]))),el('span',(p[k]*100).toFixed(1)+' %'));
+   b.onclick=()=>{if(k!==EOS){$('phrase').value+=TK.decode([k]);$('verdict').textContent='';showStats(false)}};return b}));return}
+ const p=nextProbs(context($('phrase').value),t);
+ const top=[...p.keys()].slice(1).sort((a,b)=>p[b]-p[a]).slice(0,10);
+ const unknown=tok($('phrase').value).filter(w=>!Z.vocab.includes(w));
+ $('unknown').textContent=unknown.length?'Mots inconnus du modèle : '+unknown.join(', '):'';
+ $('bars').replaceChildren(...top.map(k=>{const b=el('button',null,'bar'),f=el('i');f.style.width=(p[k]*100)+'%';
+  b.append(f,el('span',Z.vocab[k]),el('span',(p[k]*100).toFixed(1)+' %'));
+  b.onclick=()=>{$('phrase').value=($('phrase').value+' '+Z.vocab[k]).trim();$('verdict').textContent='';showStats()};return b}));
+}
+$('statsbtn').onclick=()=>{$('stats').hidden=false;showStats()};
+$('sclose').onclick=()=>{$('stats').hidden=true};
+$('phrase').oninput=()=>{$('verdict').textContent='';$('complete').textContent='';showStats(false)};
+$('stemp').oninput=()=>showStats(false);
+let last=null;
+$('sgen').onclick=()=>{const q=$('phrase').value.trim();if(!own()||!ready()||!q)return;last={q,a:gen(q,+$('stemp').value),ex:null};
+ $('complete').textContent=last.a;$('verdict').textContent='';$('judge').hidden=false;$('sfix').value=last.a};
+function judge(rating){if(!last)return;const a=rating==='corrected'?$('sfix').value.trim():last.a;if(!a)return;
+ S.examples=S.examples.filter(e=>e!==last.ex&&(rating==='bad'||e.question!==last.q));last.ex={rating,question:last.q,answer:a};S.examples.push(last.ex);save();
+ $('verdict').textContent=rating==='bad'?'Notée pas good : exclue de l’entraînement.':'Enregistrée. Relance le training pour qu’elle l’apprenne.'}
+$('sgood').onclick=()=>judge('good');$('sbad').onclick=()=>judge('bad');$('ssave').onclick=()=>judge('corrected');
+const stored=await new Promise(ok=>{const r=db.transaction('s').objectStore('s').get('zero');r.onsuccess=()=>ok(r.result)});
+Z=stored||null;
+// ----- Tokenizer byte-level BPE -----
+const PAD=0,UNK=1,BOS=2,EOS=3,BASE=260;
+const utf8=new TextEncoder(),chunks=t=>t.match(/\s*\S+|\s+/g)||[];
+const bytesIds=w=>Array.from(utf8.encode(w),b=>b+4);
+async function bpeTrain(text,size,progress){
+ const freq=new Map();for(const w of chunks(text))freq.set(w,(freq.get(w)||0)+1);
+ const words=[...freq].map(([w,n])=>({s:bytesIds(w),n})),merges=[],K=65536;
+ const count=new Map(),where=new Map();
+ const add=(i,sign)=>{const {s,n}=words[i];for(let j=0;j<s.length-1;j++){const k=s[j]*K+s[j+1];count.set(k,(count.get(k)||0)+sign*n);
+  if(sign>0){let set=where.get(k);if(!set)where.set(k,set=new Set());set.add(i)}}};
+ words.forEach((_,i)=>add(i,1));
+ while(BASE+merges.length<size){
+  let best=null,max=1;for(const [k,c] of count)if(c>max){max=c;best=k}
+  if(best===null)break;
+  const a=Math.floor(best/K),b=best%K,id=BASE+merges.length;merges.push([a,b]);
+  for(const i of where.get(best)){const w=words[i];add(i,-1);const out=[];
+   for(let j=0;j<w.s.length;j++){if(w.s[j]===a&&w.s[j+1]===b){out.push(id);j++}else out.push(w.s[j])}
+   w.s=out;add(i,1)}
+  count.delete(best);where.delete(best);
+  if(merges.length%100===0&&progress){progress(merges.length);await new Promise(r=>setTimeout(r))}
+ }
+ return merges;
+}
+function bpe(merges){
+ const rank=new Map(merges.map((m,i)=>[m[0]*65536+m[1],i])),cache=new Map();
+ const bytes=[[],[],[],[],...Array.from({length:256},(_,i)=>[i])];
+ for(const [a,b] of merges)bytes.push([...bytes[a],...bytes[b]]);
+ function word(w){let s=cache.get(w);if(s)return s;s=bytesIds(w);
+  for(;;){let best=Infinity;for(let j=0;j<s.length-1;j++){const r=rank.get(s[j]*65536+s[j+1]);if(r<best)best=r}
+   if(best===Infinity)break;const [a,b]=merges[best],out=[];
+   for(let j=0;j<s.length;j++){if(s[j]===a&&s[j+1]===b){out.push(BASE+best);j++}else out.push(s[j])}s=out}
+  if(cache.size<50000)cache.set(w,s);return s}
+ return{size:bytes.length,
+  encode:t=>{const out=[];for(const w of chunks(t))for(const id of word(w))out.push(id);return out},
+  decode:ids=>new TextDecoder().decode(Uint8Array.from(ids.flatMap(i=>bytes[i]||[])))};
+}
+// ----- Mini-Transformer causal -----
+const D=64,HEADS=4,LAYERS=2,CTX=64,FF=256,DH=D/HEADS;
+function tfShapes(V){const s=[V*D,CTX*D];for(let l=0;l<LAYERS;l++)s.push(D,D, D*D,D*D,D*D,D*D, D,D, D*FF,FF, FF*D,D);s.push(D,D);return s}
+function tfCreate(V){
+ let i=0;const P=tfShapes(V).map(n=>new Float32Array(n));
+ const noise=(p,s)=>{for(let j=0;j<p.length;j++)p[j]=Math.sqrt(-2*Math.log(Math.random()||1e-9))*Math.cos(6.2831853*Math.random())*s};
+ noise(P[i++],.02);noise(P[i++],.02);
+ for(let l=0;l<LAYERS;l++){P[i].fill(1);i+=2;for(let k=0;k<4;k++)noise(P[i++],k===3?.02/Math.sqrt(2*LAYERS):.02);
+  P[i].fill(1);i+=2;noise(P[i],.02);i+=2;noise(P[i],.02/Math.sqrt(2*LAYERS));i+=2}
+ P[i].fill(1);return P;
+}
+function mul(X,n,a,W,b){const O=new Float32Array(n*b);
+ for(let t=0;t<n;t++)for(let i=0;i<a;i++){const v=X[t*a+i];if(v===0)continue;const w=i*b,o=t*b;for(let j=0;j<b;j++)O[o+j]+=v*W[w+j]}return O}
+function mulBack(X,n,a,W,b,dO,dW,dX){
+ for(let t=0;t<n;t++)for(let i=0;i<a;i++){const v=X[t*a+i],w=i*b,o=t*b;let s=0;for(let j=0;j<b;j++){const g=dO[o+j];dW[w+j]+=v*g;s+=g*W[w+j]}dX[t*a+i]+=s}}
+function norm(X,n,g,b){const O=new Float32Array(n*D),N=new Float32Array(n*D),S=new Float32Array(n);
+ for(let t=0;t<n;t++){let m=0,v=0;for(let i=0;i<D;i++)m+=X[t*D+i];m/=D;for(let i=0;i<D;i++)v+=(X[t*D+i]-m)**2;const s=Math.sqrt(v/D+1e-5);S[t]=s;
+  for(let i=0;i<D;i++){N[t*D+i]=(X[t*D+i]-m)/s;O[t*D+i]=N[t*D+i]*g[i]+b[i]}}return{O,N,S}}
+function normBack(c,n,g,dO,dg,db,dX){const d=new Float32Array(D);
+ for(let t=0;t<n;t++){let m=0,mn=0;for(let i=0;i<D;i++){const k=t*D+i;dg[i]+=dO[k]*c.N[k];db[i]+=dO[k];d[i]=dO[k]*g[i];m+=d[i];mn+=d[i]*c.N[k]}
+  m/=D;mn/=D;for(let i=0;i<D;i++)dX[t*D+i]+=(d[i]-m-c.N[t*D+i]*mn)/c.S[t]}}
+function tfForward(P,ids){
+ const n=ids.length;let i=0;const E=P[i++],Pos=P[i++];let X=new Float32Array(n*D);
+ for(let t=0;t<n;t++)for(let d=0;d<D;d++)X[t*D+d]=E[ids[t]*D+d]+Pos[t*D+d];
+ const layers=[];
+ for(let l=0;l<LAYERS;l++){
+  const at=i;const [g1,b1,Wq,Wk,Wv,Wo,g2,b2,W1,c1,W2,c2]=P.slice(i,i+=12);
+  const n1=norm(X,n,g1,b1),Q=mul(n1.O,n,D,Wq,D),K=mul(n1.O,n,D,Wk,D),V=mul(n1.O,n,D,Wv,D);
+  const A=new Float32Array(HEADS*n*n),M=new Float32Array(n*D);
+  for(let h=0;h<HEADS;h++)for(let t=0;t<n;t++){const row=(h*n+t)*n;let max=-Infinity;
+   for(let u=0;u<=t;u++){let s=0;for(let d=h*DH;d<(h+1)*DH;d++)s+=Q[t*D+d]*K[u*D+d];s/=Math.sqrt(DH);A[row+u]=s;if(s>max)max=s}
+   let sum=0;for(let u=0;u<=t;u++){A[row+u]=Math.exp(A[row+u]-max);sum+=A[row+u]}
+   for(let u=0;u<=t;u++){const a=A[row+u]/=sum;for(let d=h*DH;d<(h+1)*DH;d++)M[t*D+d]+=a*V[u*D+d]}}
+  const O=mul(M,n,D,Wo,D),X1=X.map((v,k)=>v+O[k]);
+  const n2=norm(X1,n,g2,b2),F=mul(n2.O,n,D,W1,FF);for(let k=0;k<F.length;k++)F[k]=Math.max(0,F[k]+c1[k%FF]);
+  const G=mul(F,n,FF,W2,D);X=X1.map((v,k)=>v+G[k]+c2[k%D]);
+  layers.push({at,n1,Q,K,V,A,M,n2,F});
+ }
+ const nf=norm(X,n,P[i],P[i+1]);return{n,layers,nf,fi:i};
+}
+function tfLogits(P,h,t){const E=P[0],V=E.length/D,out=new Float32Array(V),o=t*D;
+ for(let k=0;k<V;k++){let s=0;const e=k*D;for(let d=0;d<D;d++)s+=h[o+d]*E[e+d];out[k]=s}return out}
+function softmax(z,temp){let max=-Infinity;for(let k=0;k<z.length;k++){z[k]/=temp;if(z[k]>max)max=z[k]}let sum=0;for(let k=0;k<z.length;k++){z[k]=Math.exp(z[k]-max);sum+=z[k]}for(let k=0;k<z.length;k++)z[k]/=sum;return z}
+// Ajoute les gradients d'une séquence dans G et renvoie son erreur moyenne.
+function tfBackward(P,G,ids,targets,scale){
+ const c=tfForward(P,ids),{n}=c,E=P[0],gE=G[0],V=E.length/D,h=c.nf.O,dh=new Float32Array(n*D);let loss=0;
+ for(let t=0;t<n;t++){const p=softmax(tfLogits(P,h,t),1);loss-=Math.log(p[targets[t]]+1e-9);p[targets[t]]-=1;
+  for(let k=0;k<V;k++){const g=p[k]*scale/n;if(Math.abs(g)<1e-8)continue;const e=k*D,o=t*D;for(let d=0;d<D;d++){gE[e+d]+=g*h[o+d];dh[o+d]+=g*E[e+d]}}}
+ let dX=new Float32Array(n*D);normBack(c.nf,n,P[c.fi],dh,G[c.fi],G[c.fi+1],dX);
+ for(let l=LAYERS-1;l>=0;l--){
+  const x=c.layers[l],at=x.at;const [g1,b1,Wq,Wk,Wv,Wo,g2,b2,W1,c1,W2,c2]=P.slice(at,at+12),[dg1,db1,dWq,dWk,dWv,dWo,dg2,db2,dW1,dc1,dW2,dc2]=G.slice(at,at+12);
+  const dF=new Float32Array(n*FF);for(let k=0;k<dX.length;k++)dc2[k%D]+=dX[k];
+  mulBack(x.F,n,FF,W2,D,dX,dW2,dF);for(let k=0;k<dF.length;k++){if(x.F[k]<=0)dF[k]=0;dc1[k%FF]+=dF[k]}
+  const dn2=new Float32Array(n*D);mulBack(x.n2.O,n,D,W1,FF,dF,dW1,dn2);
+  const dX1=dX.slice();normBack(x.n2,n,g2,dn2,dg2,db2,dX1);
+  const dM=new Float32Array(n*D);mulBack(x.M,n,D,Wo,D,dX1,dWo,dM);
+  const dQ=new Float32Array(n*D),dK=new Float32Array(n*D),dV=new Float32Array(n*D),da=new Float32Array(n);
+  for(let hd=0;hd<HEADS;hd++)for(let t=0;t<n;t++){const row=(hd*n+t)*n;let mean=0;
+   for(let u=0;u<=t;u++){const a=x.A[row+u];let s=0;for(let d=hd*DH;d<(hd+1)*DH;d++){s+=dM[t*D+d]*x.V[u*D+d];dV[u*D+d]+=a*dM[t*D+d]}da[u]=s;mean+=a*s}
+   for(let u=0;u<=t;u++){const g=x.A[row+u]*(da[u]-mean)/Math.sqrt(DH);for(let d=hd*DH;d<(hd+1)*DH;d++){dQ[t*D+d]+=g*x.K[u*D+d];dK[u*D+d]+=g*x.Q[t*D+d]}}}
+  const dn1=new Float32Array(n*D);mulBack(x.n1.O,n,D,Wq,D,dQ,dWq,dn1);mulBack(x.n1.O,n,D,Wk,D,dK,dWk,dn1);mulBack(x.n1.O,n,D,Wv,D,dV,dWv,dn1);
+  dX=dX1;normBack(x.n1,n,g1,dn1,dg1,db1,dX);
+ }
+ const gp=G[1];for(let t=0;t<n;t++)for(let d=0;d<D;d++){gE[ids[t]*D+d]+=dX[t*D+d];gp[t*D+d]+=dX[t*D+d]}
+ return loss/n;
+}
+function adam(M,G,lr){
+ let sq=0;for(const g of G)for(let i=0;i<g.length;i++)sq+=g[i]*g[i];const clip=Math.min(1,1/(Math.sqrt(sq)+1e-9));
+ const t=++M.steps,rate=lr*Math.sqrt(1-.99**t)/(1-.9**t);
+ M.P.forEach((p,a)=>{const g=G[a],m=M.m[a],v=M.v[a];for(let i=0;i<p.length;i++){const d=g[i]*clip;m[i]=.9*m[i]+.1*d;v[i]=.99*v[i]+.01*d*d;p[i]-=rate*m[i]/(Math.sqrt(v[i])+1e-8)}});
+}
+// ----- Interface du Transformer -----
+let TF=null,TK=null,tfBusy=false;
+const isTF=()=>S.model==='tf';
+const own=()=>isZero()||isTF();
+const ready=()=>isTF()?TF:isZero()?Z:engine;
+const tfVocab=()=>S.tfv||2000;
+const params=P=>P.reduce((a,p)=>a+p.length,0);
+function tfText(){
+ const docs=S.docs.map(d=>d.chunks.map((c,i)=>i<d.chunks.length-1?c.split(' ').slice(0,100).join(' '):c).join(' '));
+ return{docs,ex:good().map(e=>e.question+' '+e.answer)};
+}
+function tfData(){const {docs,ex}=tfText(),out=[EOS];
+ for(const d of docs){for(const id of TK.encode(d))out.push(id);out.push(EOS)}
+ for(const e of ex){const ids=TK.encode(e);for(let r=0;r<10;r++){for(const id of ids)out.push(id);out.push(EOS)}}
+ return out.slice(0,600000)}
+const persistTF=()=>db.transaction('s','readwrite').objectStore('s').put(TF,'tf');
+function tfProbs(ids,temp){
+ const ctx=ids.slice(-CTX),c=tfForward(TF.P,ctx),z=tfLogits(TF.P,c.nf.O,ctx.length-1);
+ for(const k of [PAD,UNK,BOS])z[k]=-1e9;for(let k=TK.size;k<z.length;k++)z[k]=-1e9;
+ return softmax(z,Math.max(temp,.05))}
+function tfGenerate(prompt,temp){
+ const ids=[EOS,...TK.encode(prompt)],out=[];
+ for(let n=0;n<60;n++){const p=tfProbs(ids,temp);let k=0;
+  if(temp<=0){for(let i=1;i<p.length;i++)if(p[i]>p[k])k=i}else{let r=Math.random();while(k<p.length-1&&(r-=p[k])>0)k++}
+  if(k===EOS){if(out.length)break;continue}
+  ids.push(k);out.push(k);const t=TK.decode(out);if(t.length>12&&/[.!?]$/.test(t))break}
+ return TK.decode(out).trim()||'…'}
+const gen=(q,t)=>isTF()?tfGenerate(q,t):generate(q,t);
+async function trainTF(){
+ if(running){running=false;return}
+ if(tfBusy)return;
+ const {docs,ex}=tfText(),text=[...docs,...ex].join('\n');
+ if(text.length<500){alert('Ajoute un texte plus long (au moins 500 caractères).');return}
+ tfBusy=true;running=true;mode();
+ try{
+  if(!TF){
+   $('zstats').textContent='Création du tokenizer…';
+   const merges=await bpeTrain(text.slice(0,1500000),tfVocab(),n=>$('zstats').textContent=`Tokenizer : ${n} fusions…`);
+   const tk=bpe(merges),P=tfCreate(tk.size),zero=()=>P.map(p=>new Float32Array(p.length));
+   TK=tk;TF={merges,P,m:zero(),v:zero(),steps:0,loss:null,time:0,hist:[],max:tfVocab()};persistTF();
+  }
+  const mine=TF,data=tfData();
+  if(data.length<CTX+2)throw Error('texte trop court');
+  const G=mine.P.map(p=>new Float32Array(p.length)),B4=4,len=Math.min(CTX,data.length-1);
+  let point=0,shown=0,kept=performance.now();
+  const pause=()=>new Promise(r=>setTimeout(r));
+  while(running&&TF===mine){
+   const t0=performance.now();G.forEach(g=>g.fill(0));let l=0;
+   for(let b=0;b<B4;b++){const a=Math.floor(Math.random()*(data.length-len));
+    l+=tfBackward(mine.P,G,data.slice(a,a+len),data.slice(a+1,a+len+1),1/B4)/B4;await pause();if(!running||TF!==mine)break;if(b===B4-1){
+     adam(mine,G,.004);mine.loss=mine.loss==null?l:mine.loss*.95+l*.05;
+     const spent=(performance.now()-t0)/1000;speed=1/spent;mine.time+=spent}}
+   if(TF!==mine)break;
+   zinfo();
+   const now=performance.now();
+   if(mine.loss!=null&&now-point>2000){point=now;mine.hist.push(mine.loss);if(mine.hist.length>300)mine.hist=mine.hist.filter((_,i)=>i%2===0)}
+   if(now-shown>4000){shown=now;showStats()}
+   if(now-kept>20000){kept=now;persistTF()}
+  }
+  if(TF)persistTF();
+ }catch(e){alert('Training arrêté : '+e.message)}
+ running=false;tfBusy=false;mode();showStats();
+}
+function tfInfo(){
+ const rows=[['Nom',S.name],['Type','Mini-Transformer causal']];
+ if(TF){const total=params(TF.P),{docs,ex}=tfText(),n=TK.encode([...docs,...ex].join('\n').slice(0,200000)).length;
+  rows.push(['Paramètres (total)',nf(total)],['· Embeddings des tokens (réutilisés en sortie)',nf(TF.P[0].length)],['· Embeddings de position',nf(TF.P[1].length)],['· Couches Transformer',nf(total-TF.P[0].length-TF.P[1].length-2*D)],
+   ['Taille des poids',(total*4/1048576).toFixed(2)+' Mo'],['Couches',LAYERS],['Têtes d’attention',HEADS],['Dimension interne / embedding',D],['Couche intermédiaire',FF],['Contexte',CTX+' tokens'],
+   ['Tokenizer','Byte-level BPE'],['Vocabulaire',nf(TK.size)+' / '+nf(TF.max)],['Tokens spéciaux','PAD, UNK, BOS, EOS'],['Fusions BPE',nf(TF.merges.length)],
+   ['Optimiseur','Adam, lot de 4'],['Taux d’apprentissage','0,004'],['Étapes',nf(TF.steps)],['Tokens vus',nf(TF.steps*4*CTX)],['Tokens dans le texte (début)',nf(n)],
+   ['Erreur (loss)',TF.loss==null?'?':TF.loss.toFixed(3)],['Perplexité',TF.loss==null?'?':Math.exp(TF.loss).toFixed(2)],['Temps d’entraînement',nf(TF.time)+' s'],['Vitesse',running?speed.toFixed(1)+' étapes/s':'à l’arrêt']);
+ }else rows.push(['Transformer','pas encore entraîné']);
+ rows.push(['Documents',S.docs.length],['Exemples validés',good().length]);
+ return rows;
+}
+const visible=t=>t.replace(/ /g,'␠').replace(/\n/g,'↵');
+function showTokens(){
+ if(!isTF()||!TK){$('tokens').textContent='';return}
+ const text=$('phrase').value,ids=TK.encode(text);
+ $('tokens').textContent=ids.length?`${ids.length} tokens : `+ids.map(i=>`[${visible(TK.decode([i]))}|${i}]`).join(' ')+(TK.decode(ids)===text?' · décodage identique ✓':' · décodage différent ✗'):'';
+}
+// ----- Exporter / importer mon IA -----
+const toB64=a=>{const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+const fromB64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Float32Array(u.buffer)};
+const pack=M=>M&&{...M,P:M.P.map(toB64),m:M.m.map(toB64),v:M.v.map(toB64)};
+const unpack=M=>M&&{...M,P:M.P.map(fromB64),m:M.m.map(fromB64),v:M.v.map(fromB64)};
+$('save-ai').onclick=()=>{if(running){alert('Touche Stop avant d’exporter.');return}
+ share('mon-ia.json',JSON.stringify({format:'mon-ia',version:1,state:S,mlp:pack(Z),transformer:pack(TF)}))};
+let pending=null;
+$('load-ai').onchange=async()=>{const f=$('load-ai').files[0];$('load-ai').value='';if(!f)return;
+ try{
+  const j=JSON.parse(await f.text()),s=j.state;
+  if(j.format!=='mon-ia'||!s||typeof s.name!=='string'||!Array.isArray(s.docs)||!Array.isArray(s.examples)||!s.docs.every(d=>Array.isArray(d.chunks)))throw Error('ce n’est pas un fichier « mon IA »');
+  const t=unpack(j.transformer),z=unpack(j.mlp);
+  const fits=(M,sh)=>['P','m','v'].every(k=>M[k].length===sh.length&&M[k].every((a,i)=>a.length===sh[i]));
+  if(t&&!fits(t,tfShapes(bpe(t.merges).size)))throw Error('Transformer abîmé');
+  if(z){const V=z.vocab.length;if(!fits(z,[V*E,I*H,H,H*V,V]))throw Error('MLP abîmé')}
+  pending={s,t,z};$('confirm-ai').hidden=false;$('confirm-ai').textContent=`Remplacer mon IA actuelle par « ${s.name} »`;
+ }catch(e){alert('Import impossible : '+e.message)}};
+$('confirm-ai').onclick=()=>{if(!pending)return;running=false;
+ const tx=db.transaction('s','readwrite'),store=tx.objectStore('s');
+ store.put(pending.s,'state');pending.t?store.put(pending.t,'tf'):store.delete('tf');pending.z?store.put(pending.z,'zero'):store.delete('zero');
+ tx.oncomplete=()=>location.reload();tx.onabort=()=>alert('Import impossible : stockage plein ?')};
+const storedTF=await new Promise(ok=>{const r=db.transaction('s').objectStore('s').get('tf');r.onsuccess=()=>ok(r.result)});
+if(storedTF){TF=storedTF;TK=bpe(TF.merges)}
+$('tfv').value=tfVocab();$('tfv').onchange=()=>{S.tfv=+$('tfv').value;save();if(TF)$('zstats').textContent='Repartir de zéro pour appliquer ce vocabulaire.'};
+$('model').value=S.model;mode();
+</script></body></html>
